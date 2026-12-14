@@ -10,7 +10,7 @@ function family(cnic: string, area: Area): FamilyInput {
   return {
     name: `Head ${cnic.slice(-4)}`,
     cnic,
-    phone: `0300${cnic.slice(0, 7)}`,
+    phone: "03001234567",
     area,
     members: 4,
     income: 32000, // 8,000 per person: eligible

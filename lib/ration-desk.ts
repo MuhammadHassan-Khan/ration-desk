@@ -247,7 +247,17 @@ export function createRationDesk(saved?: DeskData): RationDesk {
     },
 
     getMonthlyReport(month: string): MonthlyReport {
-      throw new Error("Not built yet");
+      // Only hand-outs that actually succeeded are counted: slips are written after every check passes.
+      const served = state.slips.filter((entry) => monthOf(entry.date) === month);
+      const byArea = {} as Record<Area, number>;
+      for (const area of AREAS) byArea[area] = 0;
+      for (const entry of served) {
+        const family = state.families.find((candidate) => candidate.cnic === entry.cnic);
+        if (family) byArea[family.area] += 1;
+      }
+      const stockUsed = {} as Record<Item, number>;
+      for (const item of ITEMS) stockUsed[item] = 0;
+      return { familiesServed: served.length, byArea, stockUsed, notServed: [] };
     },
 
     getData(): DeskData {

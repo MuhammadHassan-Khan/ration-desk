@@ -61,15 +61,34 @@ export function maskCnic(cnic: string): string {
 }
 
 /** Everything one desk remembers. */
-type DeskState = { families: Family[] };
+type DeskState = { families: Family[]; stock: Record<Item, number> };
+
+/** Every item always starts at 0 (R11). */
+function emptyStock(): Record<Item, number> {
+  const stock = {} as Record<Item, number>;
+  for (const item of ITEMS) stock[item] = 0;
+  return stock;
+}
 
 /** Loads saved data, or starts with an empty desk. Each desk keeps its own copy. */
 function loadState(saved?: DeskData): DeskState {
   const data = saved as Partial<DeskState> | undefined;
-  if (data && typeof data === "object" && Array.isArray(data.families)) {
-    return { families: [...data.families] };
+  const state: DeskState = { families: [], stock: emptyStock() };
+  if (data && typeof data === "object") {
+    if (Array.isArray(data.families)) {
+      state.families = [...data.families];
+    }
+    if (data.stock && typeof data.stock === "object") {
+      // Only the five known items are read back; anything else in the saved data is ignored.
+      for (const item of ITEMS) {
+        const value = (data.stock as Record<string, unknown>)[item];
+        if (typeof value === "number" && Number.isFinite(value) && value >= 0) {
+          state.stock[item] = value;
+        }
+      }
+    }
   }
-  return { families: [] };
+  return state;
 }
 
 /** R1-R6: checks every field and collects ALL problems, so nothing is saved when anything is wrong (R10). */
@@ -129,11 +148,18 @@ export function createRationDesk(saved?: DeskData): RationDesk {
     },
 
     addStock(item: string, quantity: number): Result {
-      throw new Error("Not built yet");
+      if (!(ITEMS as readonly string[]).includes(item)) {
+        return { ok: false, error: `Unknown item. Stock only keeps: ${ITEMS.join(", ")}.` };
+      }
+      if (!Number.isInteger(quantity) || quantity <= 0) {
+        return { ok: false, error: "The quantity must be a whole number greater than 0." };
+      }
+      state.stock[item as Item] += quantity;
+      return { ok: true };
     },
 
     getStock(): Record<Item, number> {
-      throw new Error("Not built yet");
+      return { ...state.stock };
     },
 
     getLowStockItems(): Item[] {

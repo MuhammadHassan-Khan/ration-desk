@@ -100,3 +100,47 @@ describe("R13 the package depends on the family size", () => {
     expect(Object.keys(packageFor(5))).toHaveLength(5);
   });
 });
+
+describe("R14 a warning shows for items running low", () => {
+  it("R14-a: flour at 9 kg (below the 10 a Small package needs) is low", () => {
+    const desk = newDesk();
+    expect(desk.addStock("flour", 9).ok).toBe(true);
+    expect(desk.getLowStockItems()).toContain("flour");
+  });
+
+  it("R14-b: flour at exactly 10 kg is not low", () => {
+    const desk = newDesk();
+    expect(desk.addStock("flour", 10).ok).toBe(true);
+    expect(desk.getLowStockItems()).not.toContain("flour");
+  });
+
+  it("R14-c: oil at 1 litre (below the 2 a Small package needs) is low", () => {
+    const desk = newDesk();
+    expect(desk.addStock("oil", 1).ok).toBe(true);
+    expect(desk.getLowStockItems()).toContain("oil");
+  });
+
+  it("R14-d: a brand-new desk warns about every item", () => {
+    expect(newDesk().getLowStockItems().sort()).toEqual([...ITEMS].sort());
+  });
+
+  it("R14-e: stock exactly at every low level gives no warnings at all", () => {
+    const desk = newDesk();
+    desk.addStock("flour", 10);
+    desk.addStock("rice", 5);
+    desk.addStock("sugar", 2);
+    desk.addStock("oil", 2);
+    desk.addStock("daal", 2);
+    expect(desk.getLowStockItems()).toEqual([]);
+  });
+
+  it("R14-f: only the items below their level are listed", () => {
+    const desk = newDesk();
+    desk.addStock("flour", 10);
+    desk.addStock("rice", 5);
+    desk.addStock("sugar", 1); // below 2
+    desk.addStock("oil", 2);
+    desk.addStock("daal", 1); // below 2
+    expect(desk.getLowStockItems().sort()).toEqual(["daal", "sugar"]);
+  });
+});

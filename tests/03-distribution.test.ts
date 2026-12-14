@@ -214,3 +214,69 @@ describe("R20 giving ration reduces the stock by exactly the package", () => {
     expect(desk.distribute(eligible.cnic, "2026-12-14").ok).toBe(true);
   });
 });
+
+describe("R21 every hand-out gets a slip number", () => {
+  it("R21-a: the first hand-out returns a non-empty slip number", () => {
+    const desk = readyDesk();
+    const result = desk.distribute(eligible.cnic, "2026-12-14");
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.slip.length).toBeGreaterThan(0);
+  });
+
+  it("R21-b: two hand-outs get two different slip numbers", () => {
+    const desk = newDesk();
+    desk.registerFamily(eligible);
+    desk.registerFamily({ ...eligible, cnic: "42101-2222222-8" });
+    desk.addStock("flour", 200);
+    desk.addStock("rice", 100);
+    desk.addStock("sugar", 20);
+    desk.addStock("oil", 20);
+    desk.addStock("daal", 20);
+    const first = desk.distribute(eligible.cnic, "2026-12-14");
+    const second = desk.distribute("42101-2222222-8", "2026-12-14");
+    expect(first.ok).toBe(true);
+    expect(second.ok).toBe(true);
+    if (first.ok && second.ok) expect(first.slip).not.toBe(second.slip);
+  });
+
+  it("R21-c: slips keep numbering across days and are never reused", () => {
+    const desk = newDesk();
+    desk.registerFamily(eligible);
+    desk.registerFamily({ ...eligible, cnic: "42101-2222222-8" });
+    desk.addStock("flour", 200);
+    desk.addStock("rice", 100);
+    desk.addStock("sugar", 20);
+    desk.addStock("oil", 20);
+    desk.addStock("daal", 20);
+    const first = desk.distribute(eligible.cnic, "2026-12-14");
+    const second = desk.distribute("42101-2222222-8", "2026-12-20");
+    expect(first.ok).toBe(true);
+    expect(second.ok).toBe(true);
+    if (first.ok && second.ok) expect(first.slip).not.toBe(second.slip);
+  });
+
+  it("R21-d: after the app restarts (saved data) the next slip is still different", () => {
+    const desk = readyDesk();
+    const first = desk.distribute(eligible.cnic, "2026-12-14");
+    expect(first.ok).toBe(true);
+
+    const restarted = createRationDesk(desk.getData());
+    restarted.registerFamily({ ...eligible, cnic: "42101-2222222-8" });
+    const second = restarted.distribute("42101-2222222-8", "2026-12-25");
+    expect(second.ok).toBe(true);
+    if (first.ok && second.ok) expect(first.slip).not.toBe(second.slip);
+  });
+
+  it("R21-e: a refused attempt leaves the slip numbers untouched", () => {
+    const withRefusal = readyDesk();
+    withRefusal.distribute("42101-9999999-9", "2026-12-14"); // unknown CNIC, refused
+    const afterRefusal = withRefusal.distribute(eligible.cnic, "2026-12-14");
+
+    const withoutRefusal = readyDesk();
+    const clean = withoutRefusal.distribute(eligible.cnic, "2026-12-14");
+
+    expect(afterRefusal.ok).toBe(true);
+    expect(clean.ok).toBe(true);
+    if (afterRefusal.ok && clean.ok) expect(afterRefusal.slip).toBe(clean.slip);
+  });
+});

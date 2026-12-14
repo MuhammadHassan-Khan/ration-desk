@@ -60,6 +60,40 @@ export function maskCnic(cnic: string): string {
   return `${parts[0]}-*******-${parts[2]}`;
 }
 
+/**
+ * R26: the report as one CSV string, so the page can offer it as a download.
+ * PENDING client answer (spec section 7): the columns and the file name are a working rule,
+ * kept entirely inside this function so a client answer changes only here.
+ * `names` (optional) maps a CNIC to the family name for the missed-families rows.
+ */
+export function reportToCsv(
+  report: MonthlyReport,
+  month: string,
+  names: Record<string, string> = {},
+): string {
+  // A cell with a comma, a quote or a line break must be wrapped in quotes (CSV rule).
+  function cell(value: string): string {
+    if (/[",\r\n]/.test(value)) return `"${value.replace(/"/g, '""')}"`;
+    return value;
+  }
+
+  const lines: string[] = [];
+  const row = (...cells: string[]) => lines.push(cells.map(cell).join(","));
+
+  row("Monthly report", month);
+  row("Families served", String(report.familiesServed));
+  lines.push("");
+  row("Area", "Count");
+  for (const area of AREAS) row(area, String(report.byArea[area]));
+  lines.push("");
+  row("Item", "Used");
+  for (const item of ITEMS) row(item, `${report.stockUsed[item]} ${item === "oil" ? "litres" : "kg"}`);
+  lines.push("");
+  row("Name", "CNIC");
+  for (const cnic of report.notServed) row(names[cnic] ?? "", maskCnic(cnic));
+  return `${lines.join("\n")}\n`;
+}
+
 /** R13: the ration package for a family. Small is 1 to 4 members, Large is 5 or more. */
 export function packageFor(members: number): Record<Item, number> {
   if (members >= 5) {

@@ -264,7 +264,12 @@ export function createRationDesk(saved?: DeskData): RationDesk {
         const wanted = packageFor(family.members);
         for (const item of ITEMS) stockUsed[item] += wanted[item];
       }
-      return { familiesServed: served.length, byArea, stockUsed, notServed: [] };
+      // R25: only eligible families, in registration order, minus the ones that served this month.
+      const servedCnics = new Set(served.map((entry) => entry.cnic));
+      const notServed = state.families
+        .filter((family) => family.status === "eligible" && !servedCnics.has(family.cnic))
+        .map((family) => family.cnic);
+      return { familiesServed: served.length, byArea, stockUsed, notServed };
     },
 
     getData(): DeskData {

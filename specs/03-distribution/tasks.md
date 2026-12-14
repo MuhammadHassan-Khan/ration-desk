@@ -5,7 +5,7 @@
 > Each task takes 30 minutes or less. Write tests before code. Tick [x] only when the check passes.
 > Slip format and "once a month" are PENDING client answers (spec §7): build them as the working rules in `nextSlip` and `monthOf`, never as confirmed rules.
 
-- [ ] 1 (R16, R17): Write tests for the refusals (not eligible, review, unregistered CNIC) and for an eligible family passing | Files: tests/03-distribution.test.ts | Done when: the tests run and fail
+- [x] 1 (R16, R17): Write tests for the refusals (not eligible, review, unregistered CNIC) and for an eligible family passing | Files: tests/03-distribution.test.ts | Done when: the tests run and fail
 - [ ] 2 (R16, R17): Build the registration and status checks in `distribute` | Files: lib/ration-desk.ts | Done when: task 1 tests pass
 - [ ] 3 (R18): Write tests for once a month (same month refused, next month allowed) | Files: tests/03-distribution.test.ts | Done when: the tests run and fail
 - [ ] 4 (R18): Build `monthOf` and the already-collected-this-month check | Files: lib/ration-desk.ts | Done when: task 3 tests pass

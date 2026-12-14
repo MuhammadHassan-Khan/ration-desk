@@ -68,6 +68,12 @@ export function packageFor(members: number): Record<Item, number> {
   return { flour: 10, rice: 5, sugar: 2, oil: 2, daal: 2 };
 }
 
+/**
+ * R14: an item is "running low" below one Small package.
+ * PENDING client answer (spec section 7): this is the working rule, not a confirmed one.
+ */
+const LOW_LEVEL: Record<Item, number> = { flour: 10, rice: 5, sugar: 2, oil: 2, daal: 2 };
+
 /** Everything one desk remembers. */
 type DeskState = { families: Family[]; stock: Record<Item, number> };
 
@@ -171,7 +177,8 @@ export function createRationDesk(saved?: DeskData): RationDesk {
     },
 
     getLowStockItems(): Item[] {
-      throw new Error("Not built yet");
+      // Strictly below the level is low; exactly at the level is fine (spec section 5).
+      return ITEMS.filter((item) => state.stock[item] < LOW_LEVEL[item]);
     },
 
     distribute(cnic: string, date: string): Result<{ slip: string; package: Record<Item, number> }> {

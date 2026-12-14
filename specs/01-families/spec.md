@@ -1,7 +1,7 @@
 # Spec: Register families
 
 - Feature: 01 Families
-- Status: Checked
+- Status: Done
 
 > A spec says WHAT and WHY. No code, file names or libraries.
 

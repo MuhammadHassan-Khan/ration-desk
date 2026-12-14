@@ -257,6 +257,13 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       }
       const stockUsed = {} as Record<Item, number>;
       for (const item of ITEMS) stockUsed[item] = 0;
+      // Each served family took the package for its size (R24). Families cannot be edited in this version, so the size is stable.
+      for (const entry of served) {
+        const family = state.families.find((candidate) => candidate.cnic === entry.cnic);
+        if (!family) continue;
+        const wanted = packageFor(family.members);
+        for (const item of ITEMS) stockUsed[item] += wanted[item];
+      }
       return { familiesServed: served.length, byArea, stockUsed, notServed: [] };
     },
 

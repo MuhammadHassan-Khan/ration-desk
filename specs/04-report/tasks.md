@@ -8,7 +8,7 @@
 - [x] 1 (R22, R23): Write tests for the month total and the area table (all five areas, 0 included, areas add up to the total) | Files: tests/04-report.test.ts | Done when: the tests run and fail
 - [x] 2 (R22, R23): Build `getMonthlyReport` totals and `byArea` | Files: lib/ration-desk.ts | Done when: task 1 tests pass
 - [x] 3 (R24): Write tests for item usage (Small and Large packages, empty month is 0) | Files: tests/04-report.test.ts | Done when: the tests run and fail
-- [ ] 4 (R24): Build `stockUsed` in `getMonthlyReport` | Files: lib/ration-desk.ts | Done when: task 3 tests pass
+- [x] 4 (R24): Build `stockUsed` in `getMonthlyReport` | Files: lib/ration-desk.ts | Done when: task 3 tests pass
 - [ ] 5 (R25): Write tests for the missed-families list (missed listed, collected not listed, review/not-eligible never listed, empty list) | Files: tests/04-report.test.ts | Done when: the tests run and fail
 - [ ] 6 (R25): Build `notServed` (eligible families only, registration order, masked on screen) | Files: lib/ration-desk.ts | Done when: task 5 tests pass
 - [ ] 7 (R26): Write tests for the CSV (matches the screen, opens in a spreadsheet, 30 Nov stays in Nov, commas and quotes in names) | Files: tests/04-report.test.ts | Done when: the tests run and fail

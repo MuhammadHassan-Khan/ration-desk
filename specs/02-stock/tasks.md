@@ -5,7 +5,7 @@
 > Each task takes 30 minutes or less. Write tests before code. Tick [x] only when the check passes.
 > The "running low" level is a PENDING client answer (spec §7): build it as the single `LOW_LEVEL` working rule, not as a confirmed rule.
 
-- [ ] 1 (R11, R12): Write tests for stock starting at 0, only five items, and adding stock (good number, 0, negative, fraction, unknown item) | Files: tests/02-stock.test.ts | Done when: the tests run and fail
+- [x] 1 (R11, R12): Write tests for stock starting at 0, only five items, and adding stock (good number, 0, negative, fraction, unknown item) | Files: tests/02-stock.test.ts | Done when: the tests run and fail
 - [ ] 2 (R11, R12): Build `addStock` and `getStock` in the desk data | Files: lib/ration-desk.ts | Done when: task 1 tests pass
 - [ ] 3 (R13): Write tests for `packageFor` (1, 4, 5, 20 members) | Files: tests/02-stock.test.ts | Done when: the tests run and fail
 - [ ] 4 (R13): Build `packageFor` and add the name to AGENTS.md section 10 (already listed there) | Files: lib/ration-desk.ts | Done when: task 3 tests pass

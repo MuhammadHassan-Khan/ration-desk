@@ -182,7 +182,17 @@ export function createRationDesk(saved?: DeskData): RationDesk {
     },
 
     distribute(cnic: string, date: string): Result<{ slip: string; package: Record<Item, number> }> {
-      throw new Error("Not built yet");
+      const family = state.families.find((entry) => entry.cnic === cnic);
+      if (!family) {
+        return { ok: false, error: "This CNIC is not registered." };
+      }
+      if (family.status === "review") {
+        return { ok: false, error: "This family is in review: a supervisor must check the case first." };
+      }
+      if (family.status === "not_eligible") {
+        return { ok: false, error: "This family is not eligible for ration." };
+      }
+      return { ok: true, slip: "", package: packageFor(family.members) };
     },
 
     getMonthlyReport(month: string): MonthlyReport {

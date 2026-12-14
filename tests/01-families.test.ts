@@ -183,3 +183,35 @@ describe("R7 the same CNIC cannot be registered twice", () => {
     expect(desk.getFamily("42101-2222222-8")).toBeDefined();
   });
 });
+
+describe("R8 eligibility by income per person", () => {
+  it("R8-a: 32000 for 4 members is exactly 8000 per person and eligible", () => {
+    const desk = newDesk();
+    expect(desk.registerFamily({ ...valid, income: 32000 })).toMatchObject({ ok: true, status: "eligible" });
+  });
+
+  it("R8-b: 40000 for 4 members is 10000 per person and review", () => {
+    const desk = newDesk();
+    expect(desk.registerFamily({ ...valid, income: 40000 })).toMatchObject({ ok: true, status: "review" });
+  });
+
+  it("R8-c: 48000 for 4 members is exactly 12000 per person and review", () => {
+    const desk = newDesk();
+    expect(desk.registerFamily({ ...valid, income: 48000 })).toMatchObject({ ok: true, status: "review" });
+  });
+
+  it("R8-d: 52000 for 4 members is 13000 per person and not eligible", () => {
+    const desk = newDesk();
+    expect(desk.registerFamily({ ...valid, income: 52000 })).toMatchObject({ ok: true, status: "not_eligible" });
+  });
+
+  it("R8-e: 33000 for 4 members is 8250 per person and review", () => {
+    const desk = newDesk();
+    expect(desk.registerFamily({ ...valid, income: 33000 })).toMatchObject({ ok: true, status: "review" });
+  });
+
+  it("R8-f: 0 income with 1 member is 0 per person and eligible", () => {
+    const desk = newDesk();
+    expect(desk.registerFamily({ ...valid, members: 1, income: 0 })).toMatchObject({ ok: true, status: "eligible" });
+  });
+});

@@ -206,8 +206,17 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       if (previous !== undefined && monthOf(previous) === monthOf(date)) {
         return { ok: false, error: "This family already collected ration this month." };
       }
+      const wanted = packageFor(family.members);
+      // All or nothing (R19): check every item before anything changes.
+      const missing = ITEMS.find((item) => state.stock[item] < wanted[item]);
+      if (missing !== undefined) {
+        return { ok: false, error: `Not enough ${missing} in stock for this package.` };
+      }
+      for (const item of ITEMS) {
+        state.stock[item] -= wanted[item];
+      }
       state.collected[cnic] = date;
-      return { ok: true, slip: "", package: packageFor(family.members) };
+      return { ok: true, slip: "", package: wanted };
     },
 
     getMonthlyReport(month: string): MonthlyReport {

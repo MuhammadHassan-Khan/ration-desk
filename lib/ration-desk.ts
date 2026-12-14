@@ -287,7 +287,10 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       for (const area of AREAS) byArea[area] = 0;
       for (const entry of served) {
         const family = state.families.find((candidate) => candidate.cnic === entry.cnic);
-        if (family) byArea[family.area] += 1;
+        // Areas are checked at registration, so this is always one of the five; the guard keeps the types honest.
+        if (family && (AREAS as readonly string[]).includes(family.area)) {
+          byArea[family.area as Area] += 1;
+        }
       }
       const stockUsed = {} as Record<Item, number>;
       for (const item of ITEMS) stockUsed[item] = 0;

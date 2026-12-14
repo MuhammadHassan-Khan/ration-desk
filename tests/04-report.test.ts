@@ -148,3 +148,59 @@ describe("R24 the report shows how much of each item was used", () => {
     expect(desk.getMonthlyReport("2026-12").stockUsed.flour).toBe(10);
   });
 });
+
+describe("R25 the report lists the eligible families that did not collect", () => {
+  it("R25-a: an eligible family that did not collect is on the list", () => {
+    const desk = readyDesk();
+    desk.distribute("42101-1000001-1", "2026-12-05"); // only the first family collects
+    expect(desk.getMonthlyReport("2026-12").notServed).toContain("42101-1000002-2");
+    expect(desk.getMonthlyReport("2026-12").notServed).toContain("42101-1000003-3");
+  });
+
+  it("R25-b: an eligible family that did collect is NOT on the list", () => {
+    const desk = readyDesk();
+    desk.distribute("42101-1000001-1", "2026-12-05");
+    expect(desk.getMonthlyReport("2026-12").notServed).not.toContain("42101-1000001-1");
+  });
+
+  it("R25-c: review and not-eligible families are never on the list", () => {
+    const desk = readyDesk();
+    desk.registerFamily({ ...family("42101-1000009-9", "Lyari"), income: 40000 }); // review
+    desk.registerFamily({ ...family("42101-1000010-0", "Lyari"), income: 52000 }); // not eligible
+    const notServed = desk.getMonthlyReport("2026-12").notServed;
+    expect(notServed).not.toContain("42101-1000009-9");
+    expect(notServed).not.toContain("42101-1000010-0");
+  });
+
+  it("R25-d: when every eligible family collected, the list is empty", () => {
+    const desk = readyDesk();
+    for (const cnic of [
+      "42101-1000001-1",
+      "42101-1000002-2",
+      "42101-1000003-3",
+      "42101-1000004-4",
+      "42101-1000005-5",
+    ]) {
+      expect(desk.distribute(cnic, "2026-12-10").ok).toBe(true);
+    }
+    expect(desk.getMonthlyReport("2026-12").notServed).toEqual([]);
+  });
+
+  it("R25-e: the list follows the order families were registered", () => {
+    const desk = readyDesk();
+    desk.distribute("42101-1000003-3", "2026-12-05"); // the middle family collects
+    expect(desk.getMonthlyReport("2026-12").notServed).toEqual([
+      "42101-1000001-1",
+      "42101-1000002-2",
+      "42101-1000004-4",
+      "42101-1000005-5",
+    ]);
+  });
+
+  it("R25-f: a family missed in one month and served in another is listed only for the missed month", () => {
+    const desk = readyDesk();
+    desk.distribute("42101-1000001-1", "2026-11-10"); // collects in November
+    expect(desk.getMonthlyReport("2026-11").notServed).not.toContain("42101-1000001-1");
+    expect(desk.getMonthlyReport("2026-12").notServed).toContain("42101-1000001-1");
+  });
+});

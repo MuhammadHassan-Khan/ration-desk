@@ -75,7 +75,7 @@ export function packageFor(members: number): Record<Item, number> {
 const LOW_LEVEL: Record<Item, number> = { flour: 10, rice: 5, sugar: 2, oil: 2, daal: 2 };
 
 /** Everything one desk remembers. */
-type DeskState = { families: Family[]; stock: Record<Item, number> };
+type DeskState = { families: Family[]; stock: Record<Item, number>; collected: Record<string, string> };
 
 /** Every item always starts at 0 (R11). */
 function emptyStock(): Record<Item, number> {
@@ -87,7 +87,7 @@ function emptyStock(): Record<Item, number> {
 /** Loads saved data, or starts with an empty desk. Each desk keeps its own copy. */
 function loadState(saved?: DeskData): DeskState {
   const data = saved as Partial<DeskState> | undefined;
-  const state: DeskState = { families: [], stock: emptyStock() };
+  const state: DeskState = { families: [], stock: emptyStock(), collected: {} };
   if (data && typeof data === "object") {
     if (Array.isArray(data.families)) {
       state.families = [...data.families];
@@ -101,8 +101,18 @@ function loadState(saved?: DeskData): DeskState {
         }
       }
     }
+    if (data.collected && typeof data.collected === "object") {
+      for (const [cnic, date] of Object.entries(data.collected)) {
+        if (typeof date === "string") state.collected[cnic] = date;
+      }
+    }
   }
   return state;
+}
+
+/** R18: PENDING client answer (spec section 7). Working rule: the calendar month, "2026-12". */
+function monthOf(date: string): string {
+  return date.slice(0, 7);
 }
 
 /** R1-R6: checks every field and collects ALL problems, so nothing is saved when anything is wrong (R10). */
@@ -192,6 +202,11 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       if (family.status === "not_eligible") {
         return { ok: false, error: "This family is not eligible for ration." };
       }
+      const previous = state.collected[cnic];
+      if (previous !== undefined && monthOf(previous) === monthOf(date)) {
+        return { ok: false, error: "This family already collected ration this month." };
+      }
+      state.collected[cnic] = date;
       return { ok: true, slip: "", package: packageFor(family.members) };
     },
 

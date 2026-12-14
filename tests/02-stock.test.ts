@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createRationDesk, ITEMS } from "@/lib/ration-desk";
+import { createRationDesk, ITEMS, packageFor } from "@/lib/ration-desk";
 import type { Item } from "@/lib/ration-desk";
 
 function newDesk() {
@@ -75,5 +75,28 @@ describe("R12 adding stock", () => {
     expect(desk.addStock("rice", 20).ok).toBe(true);
     expect(desk.addStock("rice", 30).ok).toBe(true);
     expect(desk.getStock().rice).toBe(50);
+  });
+});
+
+describe("R13 the package depends on the family size", () => {
+  it("R13-a: 4 members get the Small package (flour 10, rice 5, sugar 2, oil 2, daal 2)", () => {
+    expect(packageFor(4)).toEqual({ flour: 10, rice: 5, sugar: 2, oil: 2, daal: 2 });
+  });
+
+  it("R13-b: 5 members get the Large package (flour 20, rice 10, sugar 4, oil 4, daal 4)", () => {
+    expect(packageFor(5)).toEqual({ flour: 20, rice: 10, sugar: 4, oil: 4, daal: 4 });
+  });
+
+  it("R13-c: 1 member gets the Small package", () => {
+    expect(packageFor(1)).toEqual({ flour: 10, rice: 5, sugar: 2, oil: 2, daal: 2 });
+  });
+
+  it("R13-d: 20 members get the Large package", () => {
+    expect(packageFor(20)).toEqual({ flour: 20, rice: 10, sugar: 4, oil: 4, daal: 4 });
+  });
+
+  it("R13-e: the package only uses the five known items", () => {
+    expect(Object.keys(packageFor(4)).sort()).toEqual([...ITEMS].sort());
+    expect(Object.keys(packageFor(5))).toHaveLength(5);
   });
 });

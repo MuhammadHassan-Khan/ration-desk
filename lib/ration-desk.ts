@@ -94,6 +94,13 @@ function checkFields(input: FamilyInput): string[] {
   return errors;
 }
 
+/** R8: income per person decides the status. The limits count as the lower band (up to and including). */
+function statusFor(income: number, members: number): Status {
+  if (income <= 8000 * members) return "eligible";
+  if (income <= 12000 * members) return "review";
+  return "not_eligible";
+}
+
 /**
  * Makes a desk. With saved data (from getData), it continues from that data.
  * Each desk keeps its own data: two desks never share families, stock or slips.
@@ -110,7 +117,7 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       if (state.families.some((family) => family.cnic === input.cnic)) {
         return { ok: false, error: "This CNIC is already registered." };
       }
-      const family: Family = { ...input, status: "eligible" };
+      const family: Family = { ...input, status: statusFor(input.income, input.members) };
       state.families.push(family);
       return { ok: true, status: family.status };
     },

@@ -163,3 +163,23 @@ describe("R10 bad input saves nothing and reports every problem", () => {
     expect(desk.getFamily(valid.cnic)).toBeUndefined();
   });
 });
+
+describe("R7 the same CNIC cannot be registered twice", () => {
+  it("R7-a: registering the same CNIC again is refused and only one family is saved", () => {
+    const desk = newDesk();
+    expect(desk.registerFamily(valid).ok).toBe(true);
+    const second = desk.registerFamily(valid);
+    expect(second.ok).toBe(false);
+    if (!second.ok) expect(second.error).toContain("already registered");
+    const data = desk.getData() as { families: unknown[] };
+    expect(data.families).toHaveLength(1);
+  });
+
+  it("R7-b: two different CNICs are both saved", () => {
+    const desk = newDesk();
+    expect(desk.registerFamily(valid).ok).toBe(true);
+    expect(desk.registerFamily({ ...valid, cnic: "42101-2222222-8" }).ok).toBe(true);
+    expect(desk.getFamily(valid.cnic)).toBeDefined();
+    expect(desk.getFamily("42101-2222222-8")).toBeDefined();
+  });
+});

@@ -60,6 +60,40 @@ export function maskCnic(cnic: string): string {
   return `${parts[0]}-*******-${parts[2]}`;
 }
 
+/**
+ * R26: the report as one CSV string, so the page can offer it as a download.
+ * PENDING client answer (spec section 7): the columns and the file name are a working rule,
+ * kept entirely inside this function so a client answer changes only here.
+ * `names` (optional) maps a CNIC to the family name for the missed-families rows.
+ */
+export function reportToCsv(
+  report: MonthlyReport,
+  month: string,
+  names: Record<string, string> = {},
+): string {
+  // A cell with a comma, a quote or a line break must be wrapped in quotes (CSV rule).
+  function cell(value: string): string {
+    if (/[",\r\n]/.test(value)) return `"${value.replace(/"/g, '""')}"`;
+    return value;
+  }
+
+  const lines: string[] = [];
+  const row = (...cells: string[]) => lines.push(cells.map(cell).join(","));
+
+  row("Monthly report", month);
+  row("Families served", String(report.familiesServed));
+  lines.push("");
+  row("Area", "Count");
+  for (const area of AREAS) row(area, String(report.byArea[area]));
+  lines.push("");
+  row("Item", "Used");
+  for (const item of ITEMS) row(item, `${report.stockUsed[item]} ${item === "oil" ? "litres" : "kg"}`);
+  lines.push("");
+  row("Name", "CNIC");
+  for (const cnic of report.notServed) row(names[cnic] ?? "", maskCnic(cnic));
+  return `${lines.join("\n")}\n`;
+}
+
 /** R13: the ration package for a family. Small is 1 to 4 members, Large is 5 or more. */
 export function packageFor(members: number): Record<Item, number> {
   if (members >= 5) {
@@ -247,7 +281,32 @@ export function createRationDesk(saved?: DeskData): RationDesk {
     },
 
     getMonthlyReport(month: string): MonthlyReport {
-      throw new Error("Not built yet");
+      // Only hand-outs that actually succeeded are counted: slips are written after every check passes.
+      const served = state.slips.filter((entry) => monthOf(entry.date) === month);
+      const byArea = {} as Record<Area, number>;
+      for (const area of AREAS) byArea[area] = 0;
+      for (const entry of served) {
+        const family = state.families.find((candidate) => candidate.cnic === entry.cnic);
+        // Areas are checked at registration, so this is always one of the five; the guard keeps the types honest.
+        if (family && (AREAS as readonly string[]).includes(family.area)) {
+          byArea[family.area as Area] += 1;
+        }
+      }
+      const stockUsed = {} as Record<Item, number>;
+      for (const item of ITEMS) stockUsed[item] = 0;
+      // Each served family took the package for its size (R24). Families cannot be edited in this version, so the size is stable.
+      for (const entry of served) {
+        const family = state.families.find((candidate) => candidate.cnic === entry.cnic);
+        if (!family) continue;
+        const wanted = packageFor(family.members);
+        for (const item of ITEMS) stockUsed[item] += wanted[item];
+      }
+      // R25: only eligible families, in registration order, minus the ones that served this month.
+      const servedCnics = new Set(served.map((entry) => entry.cnic));
+      const notServed = state.families
+        .filter((family) => family.status === "eligible" && !servedCnics.has(family.cnic))
+        .map((family) => family.cnic);
+      return { familiesServed: served.length, byArea, stockUsed, notServed };
     },
 
     getData(): DeskData {

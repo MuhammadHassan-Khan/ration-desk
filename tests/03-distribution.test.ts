@@ -110,3 +110,107 @@ describe("R18 a family gets ration only once a month", () => {
     expect(desk.getStock()).toEqual(afterFirst);
   });
 });
+
+describe("R19 the family gets the package for its size, all or nothing", () => {
+  it("R19-a: a family of 4 gets the Small package (flour 10, rice 5, sugar 2, oil 2, daal 2)", () => {
+    const desk = readyDesk();
+    const result = desk.distribute(eligible.cnic, "2026-12-14");
+    expect(result).toMatchObject({
+      ok: true,
+      package: { flour: 10, rice: 5, sugar: 2, oil: 2, daal: 2 },
+    });
+  });
+
+  it("R19-b: a family of 6 gets the Large package (flour 20, rice 10, sugar 4, oil 4, daal 4)", () => {
+    const desk = newDesk();
+    desk.registerFamily({ ...eligible, cnic: "42101-2222222-8", members: 6 });
+    desk.addStock("flour", 100);
+    desk.addStock("rice", 50);
+    desk.addStock("sugar", 10);
+    desk.addStock("oil", 10);
+    desk.addStock("daal", 10);
+    const result = desk.distribute("42101-2222222-8", "2026-12-14");
+    expect(result).toMatchObject({
+      ok: true,
+      package: { flour: 20, rice: 10, sugar: 4, oil: 4, daal: 4 },
+    });
+  });
+
+  it("R19-c: flour 9 with a Small package needing 10 is refused, with no slip and no stock change", () => {
+    const desk = newDesk();
+    desk.registerFamily(eligible);
+    desk.addStock("flour", 9);
+    desk.addStock("rice", 50);
+    desk.addStock("sugar", 10);
+    desk.addStock("oil", 10);
+    desk.addStock("daal", 10);
+    const result = desk.distribute(eligible.cnic, "2026-12-14");
+    expect(result.ok).toBe(false);
+    expect(desk.getStock()).toEqual({ flour: 9, rice: 50, sugar: 10, oil: 10, daal: 10 });
+  });
+
+  it("R19-d: rice 8 with a Large package needing 10 is refused and flour is NOT reduced", () => {
+    const desk = newDesk();
+    desk.registerFamily({ ...eligible, cnic: "42101-2222222-8", members: 6 });
+    desk.addStock("flour", 100);
+    desk.addStock("rice", 8);
+    desk.addStock("sugar", 10);
+    desk.addStock("oil", 10);
+    desk.addStock("daal", 10);
+    const result = desk.distribute("42101-2222222-8", "2026-12-14");
+    expect(result.ok).toBe(false);
+    expect(desk.getStock().flour).toBe(100);
+    expect(desk.getStock().rice).toBe(8);
+  });
+
+  it("R19-e: flour exactly 10 with a Small package succeeds and flour ends at 0", () => {
+    const desk = newDesk();
+    desk.registerFamily(eligible);
+    desk.addStock("flour", 10);
+    desk.addStock("rice", 50);
+    desk.addStock("sugar", 10);
+    desk.addStock("oil", 10);
+    desk.addStock("daal", 10);
+    expect(desk.distribute(eligible.cnic, "2026-12-14").ok).toBe(true);
+    expect(desk.getStock().flour).toBe(0);
+  });
+});
+
+describe("R20 giving ration reduces the stock by exactly the package", () => {
+  it("R20-a: flour 100 with a Small package leaves flour at 90", () => {
+    const desk = readyDesk();
+    desk.distribute(eligible.cnic, "2026-12-14");
+    expect(desk.getStock().flour).toBe(90);
+    expect(desk.getStock().rice).toBe(45);
+    expect(desk.getStock().sugar).toBe(8);
+    expect(desk.getStock().oil).toBe(8);
+    expect(desk.getStock().daal).toBe(8);
+  });
+
+  it("R20-b: after a refused hand-out every stock number is unchanged", () => {
+    const desk = newDesk();
+    desk.registerFamily(eligible);
+    desk.addStock("flour", 9);
+    desk.addStock("rice", 50);
+    desk.addStock("sugar", 10);
+    desk.addStock("oil", 10);
+    desk.addStock("daal", 10);
+    const before = desk.getStock();
+    desk.distribute(eligible.cnic, "2026-12-14");
+    expect(desk.getStock()).toEqual(before);
+  });
+
+  it("R20-c: a refused hand-out does not count as collected, so the family may try again", () => {
+    const desk = newDesk();
+    desk.registerFamily(eligible);
+    desk.addStock("flour", 9);
+    desk.addStock("rice", 50);
+    desk.addStock("sugar", 10);
+    desk.addStock("oil", 10);
+    desk.addStock("daal", 10);
+    expect(desk.distribute(eligible.cnic, "2026-12-14").ok).toBe(false);
+    // The stock arrives later the same day: the family must still be able to collect.
+    expect(desk.addStock("flour", 100).ok).toBe(true);
+    expect(desk.distribute(eligible.cnic, "2026-12-14").ok).toBe(true);
+  });
+});

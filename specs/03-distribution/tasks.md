@@ -9,7 +9,7 @@
 - [x] 2 (R16, R17): Build the registration and status checks in `distribute` | Files: lib/ration-desk.ts | Done when: task 1 tests pass
 - [x] 3 (R18): Write tests for once a month (same month refused, next month allowed) | Files: tests/03-distribution.test.ts | Done when: the tests run and fail
 - [x] 4 (R18): Build `monthOf` and the already-collected-this-month check | Files: lib/ration-desk.ts | Done when: task 3 tests pass
-- [ ] 5 (R19, R20): Write tests for the packages, the all-or-nothing refusal and stock staying unchanged after a refusal | Files: tests/03-distribution.test.ts | Done when: the tests run and fail
+- [x] 5 (R19, R20): Write tests for the packages, the all-or-nothing refusal and stock staying unchanged after a refusal | Files: tests/03-distribution.test.ts | Done when: the tests run and fail
 - [ ] 6 (R19, R20): Build the stock check and the stock reduction (checks first, changes only when everything passes) | Files: lib/ration-desk.ts | Done when: task 5 tests pass
 - [ ] 7 (R21): Write tests for slip numbers (one per hand-out, two slips differ) | Files: tests/03-distribution.test.ts | Done when: the tests run and fail
 - [ ] 8 (R21): Build `nextSlip` and store the counter in the saved data | Files: lib/ration-desk.ts | Done when: task 7 tests pass

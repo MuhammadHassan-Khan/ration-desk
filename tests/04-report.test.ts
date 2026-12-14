@@ -97,3 +97,54 @@ describe("R23 the report counts each area, including the empty ones", () => {
     expect(Object.keys(report.byArea)).toHaveLength(5);
   });
 });
+
+describe("R24 the report shows how much of each item was used", () => {
+  it("R24-a: 2 Small packages use flour 20, rice 10, sugar 4, oil 4, daal 4", () => {
+    const desk = readyDesk();
+    expect(desk.distribute("42101-1000001-1", "2026-12-05").ok).toBe(true);
+    expect(desk.distribute("42101-1000002-2", "2026-12-06").ok).toBe(true);
+
+    expect(desk.getMonthlyReport("2026-12").stockUsed).toEqual({
+      flour: 20,
+      rice: 10,
+      sugar: 4,
+      oil: 4,
+      daal: 4,
+    });
+  });
+
+  it("R24-b: 1 Small and 1 Large use flour 30, rice 15, sugar 6, oil 6, daal 6", () => {
+    const desk = readyDesk();
+    desk.registerFamily({ ...family("42101-1000008-8", "Malir"), members: 6 });
+    expect(desk.distribute("42101-1000001-1", "2026-12-05").ok).toBe(true); // Small (4 members)
+    expect(desk.distribute("42101-1000008-8", "2026-12-06").ok).toBe(true); // Large (6 members)
+
+    expect(desk.getMonthlyReport("2026-12").stockUsed).toEqual({
+      flour: 30,
+      rice: 15,
+      sugar: 6,
+      oil: 6,
+      daal: 6,
+    });
+  });
+
+  it("R24-c: a month with no hand-outs shows 0 for all five items", () => {
+    const desk = readyDesk();
+    desk.distribute("42101-1000001-1", "2026-12-05");
+    expect(desk.getMonthlyReport("2026-11").stockUsed).toEqual({
+      flour: 0,
+      rice: 0,
+      sugar: 0,
+      oil: 0,
+      daal: 0,
+    });
+  });
+
+  it("R24-d: only the chosen month's usage is counted", () => {
+    const desk = readyDesk();
+    desk.distribute("42101-1000001-1", "2026-11-20"); // Small in November
+    desk.distribute("42101-1000002-2", "2026-12-05"); // Small in December
+    expect(desk.getMonthlyReport("2026-11").stockUsed.flour).toBe(10);
+    expect(desk.getMonthlyReport("2026-12").stockUsed.flour).toBe(10);
+  });
+});

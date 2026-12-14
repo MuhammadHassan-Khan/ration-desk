@@ -60,6 +60,14 @@ export function maskCnic(cnic: string): string {
   return `${parts[0]}-*******-${parts[2]}`;
 }
 
+/** R13: the ration package for a family. Small is 1 to 4 members, Large is 5 or more. */
+export function packageFor(members: number): Record<Item, number> {
+  if (members >= 5) {
+    return { flour: 20, rice: 10, sugar: 4, oil: 4, daal: 4 };
+  }
+  return { flour: 10, rice: 5, sugar: 2, oil: 2, daal: 2 };
+}
+
 /** Everything one desk remembers. */
 type DeskState = { families: Family[]; stock: Record<Item, number> };
 

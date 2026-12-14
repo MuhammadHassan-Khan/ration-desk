@@ -1,7 +1,7 @@
 # Spec: Monthly report
 
 - Feature: 04 Monthly report
-- Status: Checked
+- Status: Done
 
 > A spec says WHAT and WHY. No code, file names or libraries.
 

@@ -107,6 +107,9 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       if (errors.length > 0) {
         return { ok: false, error: errors.join(" ") };
       }
+      if (state.families.some((family) => family.cnic === input.cnic)) {
+        return { ok: false, error: "This CNIC is already registered." };
+      }
       const family: Family = { ...input, status: "eligible" };
       state.families.push(family);
       return { ok: true, status: family.status };

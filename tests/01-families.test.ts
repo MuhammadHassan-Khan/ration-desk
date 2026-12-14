@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createRationDesk } from "@/lib/ration-desk";
+import { createRationDesk, maskCnic } from "@/lib/ration-desk";
 
 // Task 1: field checks (R1-R6, R10). Tests before code.
 
@@ -213,5 +213,17 @@ describe("R8 eligibility by income per person", () => {
   it("R8-f: 0 income with 1 member is 0 per person and eligible", () => {
     const desk = newDesk();
     expect(desk.registerFamily({ ...valid, members: 1, income: 0 })).toMatchObject({ ok: true, status: "eligible" });
+  });
+});
+
+describe("R9 the CNIC is masked on screen", () => {
+  it("R9-a: 42101-1234567-1 is shown as 42101-*******-1", () => {
+    expect(maskCnic("42101-1234567-1")).toBe("42101-*******-1");
+  });
+
+  it("R9-b: the middle 7 digits never appear in the masked form", () => {
+    const masked = maskCnic("42101-9999999-9");
+    expect(masked).toBe("42101-*******-9");
+    expect(masked).not.toContain("9999999");
   });
 });

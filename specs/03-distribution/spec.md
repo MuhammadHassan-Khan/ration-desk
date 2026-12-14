@@ -1,7 +1,7 @@
 # Spec: Distribution day
 
 - Feature: 03 Distribution day
-- Status: Checked
+- Status: Done
 
 > A spec says WHAT and WHY. No code, file names or libraries.
 

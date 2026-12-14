@@ -14,4 +14,4 @@
 - [x] 7 (R21): Write tests for slip numbers (one per hand-out, two slips differ) | Files: tests/03-distribution.test.ts | Done when: the tests run and fail
 - [x] 8 (R21): Build `nextSlip` and store the counter in the saved data | Files: lib/ration-desk.ts | Done when: task 7 tests pass
 - [x] 9 (R16-R21): Build the distribution screen (CNIC box, Give ration button, success with slip and package, refusal with one clear reason, stock table with warnings) | Files: app/distribute/page.tsx | Done when: an eligible family gets ration and stock drops, every refusal shows its reason and changes nothing, and a double press gives only one ration
-- [ ] Last: run `npm test` and `npm run build`, set the spec status to Done | Done when: both are green
+- [x] Last: run `npm test` and `npm run build`, set the spec status to Done | Done when: both are green

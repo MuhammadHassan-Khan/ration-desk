@@ -12,6 +12,6 @@
 - [x] 5 (R8): Write tests for eligibility (8,000 / 12,000 limits, odd division, income 0) | Files: tests/01-families.test.ts | Done when: the tests run and fail
 - [x] 6 (R8): Build the income-per-person calculation | Files: lib/ration-desk.ts | Done when: task 5 tests pass
 - [x] 7 (R9): Write tests for `maskCnic` | Files: tests/01-families.test.ts | Done when: the tests run and fail
-- [ ] 8 (R9): Build `maskCnic` | Files: lib/ration-desk.ts | Done when: task 7 tests pass
+- [x] 8 (R9): Build `maskCnic` | Files: lib/ration-desk.ts | Done when: task 7 tests pass
 - [ ] 9 (R1-R10): Build the register screen with the family list and browser save | Files: app/families/page.tsx, app/page.tsx | Done when: a good family saves and appears, a bad form saves nothing and shows every problem, the list shows only masked CNICs, and data stays after refresh
 - [ ] Last: run `npm test` and `npm run build`, set the spec status to Done | Done when: both are green

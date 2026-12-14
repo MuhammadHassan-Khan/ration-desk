@@ -5,7 +5,7 @@
 > Each task takes 30 minutes or less. Write tests before code. Tick [x] only when the check passes.
 > CSV columns, filename and who may open the report are PENDING client answers (spec §7): keep them inside `reportToCsv` / one screen choice, never as confirmed rules.
 
-- [ ] 1 (R22, R23): Write tests for the month total and the area table (all five areas, 0 included, areas add up to the total) | Files: tests/04-report.test.ts | Done when: the tests run and fail
+- [x] 1 (R22, R23): Write tests for the month total and the area table (all five areas, 0 included, areas add up to the total) | Files: tests/04-report.test.ts | Done when: the tests run and fail
 - [ ] 2 (R22, R23): Build `getMonthlyReport` totals and `byArea` | Files: lib/ration-desk.ts | Done when: task 1 tests pass
 - [ ] 3 (R24): Write tests for item usage (Small and Large packages, empty month is 0) | Files: tests/04-report.test.ts | Done when: the tests run and fail
 - [ ] 4 (R24): Build `stockUsed` in `getMonthlyReport` | Files: lib/ration-desk.ts | Done when: task 3 tests pass

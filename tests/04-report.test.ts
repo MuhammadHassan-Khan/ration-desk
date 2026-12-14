@@ -1,0 +1,99 @@
+import { describe, expect, it } from "vitest";
+import { AREAS, createRationDesk } from "@/lib/ration-desk";
+import type { Area, FamilyInput } from "@/lib/ration-desk";
+
+function newDesk() {
+  return createRationDesk();
+}
+
+function family(cnic: string, area: Area): FamilyInput {
+  return {
+    name: `Head ${cnic.slice(-4)}`,
+    cnic,
+    phone: `0300${cnic.slice(0, 7)}`,
+    area,
+    members: 4,
+    income: 32000, // 8,000 per person: eligible
+  };
+}
+
+/** A desk with five eligible families (one per area) and plenty of stock. */
+function readyDesk(): ReturnType<typeof createRationDesk> {
+  const desk = newDesk();
+  desk.registerFamily(family("42101-1000001-1", "Naya Nazimabad"));
+  desk.registerFamily(family("42101-1000002-2", "Orangi"));
+  desk.registerFamily(family("42101-1000003-3", "Korangi"));
+  desk.registerFamily(family("42101-1000004-4", "Lyari"));
+  desk.registerFamily(family("42101-1000005-5", "Malir"));
+  desk.addStock("flour", 500);
+  desk.addStock("rice", 500);
+  desk.addStock("sugar", 500);
+  desk.addStock("oil", 500);
+  desk.addStock("daal", 500);
+  return desk;
+}
+
+describe("R22 the report counts the families served in the month", () => {
+  it("R22-a: 3 hand-outs in December 2026 and 2 in November 2026 show 3 for December", () => {
+    const desk = readyDesk();
+    expect(desk.distribute("42101-1000001-1", "2026-12-05").ok).toBe(true);
+    expect(desk.distribute("42101-1000002-2", "2026-12-10").ok).toBe(true);
+    expect(desk.distribute("42101-1000003-3", "2026-12-20").ok).toBe(true);
+    expect(desk.distribute("42101-1000004-4", "2026-11-15").ok).toBe(true);
+    expect(desk.distribute("42101-1000005-5", "2026-11-25").ok).toBe(true);
+
+    expect(desk.getMonthlyReport("2026-12").familiesServed).toBe(3);
+    expect(desk.getMonthlyReport("2026-11").familiesServed).toBe(2);
+  });
+
+  it("R22-b: a month with no hand-outs shows 0 families", () => {
+    const desk = readyDesk();
+    expect(desk.getMonthlyReport("2026-10").familiesServed).toBe(0);
+  });
+
+  it("R22-c: refused attempts never count as served", () => {
+    const desk = readyDesk();
+    desk.registerFamily(family("42101-1000006-6", "Lyari"));
+    // 42101-1000006-6 is fine; this one below is unknown, so refused:
+    desk.distribute("42101-9999999-9", "2026-12-06");
+    expect(desk.getMonthlyReport("2026-12").familiesServed).toBe(0);
+  });
+});
+
+describe("R23 the report counts each area, including the empty ones", () => {
+  it("R23-a: 2 in Lyari and 1 in Orangi show every area: Naya Nazimabad 0, Orangi 1, Korangi 0, Lyari 2, Malir 0", () => {
+    const desk = readyDesk();
+    expect(desk.distribute("42101-1000004-4", "2026-12-05").ok).toBe(true); // Lyari
+    expect(desk.distribute("42101-1000004-4", "2026-12-05").ok).toBe(false); // double press, refused
+    desk.registerFamily(family("42101-1000007-7", "Lyari"));
+    expect(desk.distribute("42101-1000007-7", "2026-12-06").ok).toBe(true); // Lyari again
+    expect(desk.distribute("42101-1000002-2", "2026-12-07").ok).toBe(true); // Orangi
+
+    const report = desk.getMonthlyReport("2026-12");
+    expect(report.byArea).toEqual({
+      "Naya Nazimabad": 0,
+      Orangi: 1,
+      Korangi: 0,
+      Lyari: 2,
+      Malir: 0,
+    });
+  });
+
+  it("R23-b: the area counts add up to the total number of families served", () => {
+    const desk = readyDesk();
+    desk.distribute("42101-1000001-1", "2026-12-05");
+    desk.distribute("42101-1000004-4", "2026-12-06");
+    desk.distribute("42101-1000005-5", "2026-12-07");
+
+    const report = desk.getMonthlyReport("2026-12");
+    const sum = AREAS.reduce((total, area) => total + report.byArea[area], 0);
+    expect(sum).toBe(report.familiesServed);
+    expect(report.familiesServed).toBe(3);
+  });
+
+  it("R23-c: all five areas are keys of byArea even in an empty month", () => {
+    const report = newDesk().getMonthlyReport("2026-01");
+    expect(Object.keys(report.byArea).sort()).toEqual([...AREAS].sort());
+    expect(Object.keys(report.byArea)).toHaveLength(5);
+  });
+});

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { AREAS, createRationDesk } from "@/lib/ration-desk";
-import type { Area, FamilyInput } from "@/lib/ration-desk";
+import { AREAS, createRationDesk, reportToCsv } from "@/lib/ration-desk";
+import type { Area, FamilyInput, MonthlyReport } from "@/lib/ration-desk";
 
 function newDesk() {
   return createRationDesk();
@@ -202,5 +202,134 @@ describe("R25 the report lists the eligible families that did not collect", () =
     desk.distribute("42101-1000001-1", "2026-11-10"); // collects in November
     expect(desk.getMonthlyReport("2026-11").notServed).not.toContain("42101-1000001-1");
     expect(desk.getMonthlyReport("2026-12").notServed).toContain("42101-1000001-1");
+  });
+});
+
+/** A tiny CSV reader for the tests: splits rows into cells, honouring quotes. */
+function parseCsv(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = "";
+  let quoted = false;
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    if (quoted) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') {
+          cell += '"';
+          i += 1;
+        } else {
+          quoted = false;
+        }
+      } else {
+        cell += ch;
+      }
+    } else if (ch === '"') {
+      quoted = true;
+    } else if (ch === ",") {
+      row.push(cell);
+      cell = "";
+    } else if (ch === "\n") {
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = "";
+    } else if (ch !== "\r") {
+      cell += ch;
+    }
+  }
+  if (cell !== "" || row.length > 0) {
+    row.push(cell);
+    rows.push(row);
+  }
+  return rows;
+}
+
+describe("R26 the CSV matches the screen and opens in a spreadsheet", () => {
+  it("R26-a: the CSV contains the same numbers as the report", () => {
+    const desk = readyDesk();
+    desk.distribute("42101-1000004-4", "2026-12-05"); // Lyari
+    desk.distribute("42101-1000004-4", "2026-12-05"); // refused, not counted
+    desk.registerFamily(family("42101-1000007-7", "Lyari"));
+    desk.distribute("42101-1000007-7", "2026-12-06"); // Lyari
+    desk.distribute("42101-1000002-2", "2026-12-07"); // Orangi
+    const report = desk.getMonthlyReport("2026-12");
+
+    const csv = reportToCsv(report, "2026-12");
+    expect(csv).toContain("Families served,3");
+    expect(csv).toContain("Lyari,2");
+    expect(csv).toContain("Orangi,1");
+    expect(csv).toContain("Naya Nazimabad,0");
+    expect(csv).toContain("flour,30 kg");
+    expect(csv).toContain("rice,15 kg");
+    expect(csv).toContain("sugar,6 kg");
+    expect(csv).toContain("oil,6 litres");
+    expect(csv).toContain("daal,6 kg");
+  });
+
+  it("R26-b: every row lines up in two columns and the five areas and five items are readable rows", () => {
+    const desk = readyDesk();
+    desk.distribute("42101-1000001-1", "2026-12-05");
+    const report = desk.getMonthlyReport("2026-12");
+    const rows = parseCsv(reportToCsv(report, "2026-12")).filter(
+      (row) => row.join("").trim() !== "",
+    );
+
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      expect(row).toHaveLength(2);
+    }
+    for (const area of AREAS) {
+      const row = rows.find((cells) => cells[0] === area);
+      expect(row, `area row ${area}`).toBeDefined();
+      expect(row?.[1]).toBe(String(report.byArea[area]));
+    }
+    for (const item of ["flour", "rice", "sugar", "oil", "daal"]) {
+      const row = rows.find((cells) => cells[0] === item);
+      expect(row, `item row ${item}`).toBeDefined();
+      expect(row?.[1]).toMatch(/^\d+ (kg|litres)$/);
+    }
+  });
+
+  it("R26-c: a hand-out on 2026-11-30 and one on 2026-12-01 count only in their own month", () => {
+    const desk = readyDesk();
+    expect(desk.distribute("42101-1000001-1", "2026-11-30").ok).toBe(true);
+    expect(desk.distribute("42101-1000001-1", "2026-12-01").ok).toBe(true); // new month, allowed
+
+    const december = reportToCsv(desk.getMonthlyReport("2026-12"), "2026-12");
+    const november = reportToCsv(desk.getMonthlyReport("2026-11"), "2026-11");
+    expect(december).toContain("Families served,1");
+    expect(november).toContain("Families served,1");
+    expect(december).not.toContain("Families served,2");
+  });
+
+  it("R26-d: a name with a comma and a quotation mark keeps the columns", () => {
+    const report: MonthlyReport = {
+      familiesServed: 0,
+      byArea: { "Naya Nazimabad": 0, Orangi: 0, Korangi: 0, Lyari: 0, Malir: 0 },
+      stockUsed: { flour: 0, rice: 0, sugar: 0, oil: 0, daal: 0 },
+      notServed: ["42101-1000001-1"],
+    };
+    const csv = reportToCsv(report, "2026-12", { "42101-1000001-1": 'Khan, "Ali"' });
+    const rows = parseCsv(csv).filter((row) => row.join("").trim() !== "");
+    for (const row of rows) {
+      expect(row).toHaveLength(2);
+    }
+    const missed = rows.find((cells) => cells[1] === "42101-*******-1");
+    expect(missed).toBeDefined();
+    expect(missed?.[0]).toBe('Khan, "Ali"');
+  });
+
+  it("R26-e: the CSV never contains a full CNIC", () => {
+    const desk = readyDesk();
+    desk.distribute("42101-1000001-1", "2026-12-05");
+    const report = desk.getMonthlyReport("2026-12");
+    const names: Record<string, string> = {};
+    for (const cnic of report.notServed) names[cnic] = `Head ${cnic.slice(-4)}`;
+    const csv = reportToCsv(report, "2026-12", names);
+
+    expect(csv).not.toContain("42101-1000002-2");
+    expect(csv).not.toContain("42101-1000003-3");
+    expect(csv).toContain("42101-*******-2");
   });
 });

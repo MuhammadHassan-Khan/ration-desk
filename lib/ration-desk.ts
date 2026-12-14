@@ -75,7 +75,15 @@ export function packageFor(members: number): Record<Item, number> {
 const LOW_LEVEL: Record<Item, number> = { flour: 10, rice: 5, sugar: 2, oil: 2, daal: 2 };
 
 /** Everything one desk remembers. */
-type DeskState = { families: Family[]; stock: Record<Item, number> };
+type DeskState = {
+  families: Family[];
+  stock: Record<Item, number>;
+  collected: Record<string, string>;
+  slips: SlipRecord[];
+};
+
+/** One handed-out ration, kept so slip numbers never repeat (R21). */
+type SlipRecord = { cnic: string; date: string; slip: string };
 
 /** Every item always starts at 0 (R11). */
 function emptyStock(): Record<Item, number> {
@@ -87,7 +95,7 @@ function emptyStock(): Record<Item, number> {
 /** Loads saved data, or starts with an empty desk. Each desk keeps its own copy. */
 function loadState(saved?: DeskData): DeskState {
   const data = saved as Partial<DeskState> | undefined;
-  const state: DeskState = { families: [], stock: emptyStock() };
+  const state: DeskState = { families: [], stock: emptyStock(), collected: {}, slips: [] };
   if (data && typeof data === "object") {
     if (Array.isArray(data.families)) {
       state.families = [...data.families];
@@ -101,8 +109,35 @@ function loadState(saved?: DeskData): DeskState {
         }
       }
     }
+    if (data.collected && typeof data.collected === "object") {
+      for (const [cnic, date] of Object.entries(data.collected)) {
+        if (typeof date === "string") state.collected[cnic] = date;
+      }
+    }
+    if (Array.isArray(data.slips)) {
+      for (const entry of data.slips) {
+        if (entry && typeof entry.slip === "string" && typeof entry.date === "string") {
+          state.slips.push({ cnic: String(entry.cnic ?? ""), date: entry.date, slip: entry.slip });
+        }
+      }
+    }
   }
   return state;
+}
+
+/** R18: PENDING client answer (spec section 7). Working rule: the calendar month, "2026-12". */
+function monthOf(date: string): string {
+  return date.slice(0, 7);
+}
+
+/**
+ * R21: PENDING client answer (spec section 7).
+ * Working rule: the date and a per-day count, like "2026-12-14-01".
+ * The count comes from the saved slips, so numbers never repeat, not even after a restart.
+ */
+function nextSlip(date: string, slips: SlipRecord[]): string {
+  const today = slips.filter((entry) => entry.date === date).length;
+  return `${date}-${String(today + 1).padStart(2, "0")}`;
 }
 
 /** R1-R6: checks every field and collects ALL problems, so nothing is saved when anything is wrong (R10). */
@@ -182,7 +217,33 @@ export function createRationDesk(saved?: DeskData): RationDesk {
     },
 
     distribute(cnic: string, date: string): Result<{ slip: string; package: Record<Item, number> }> {
-      throw new Error("Not built yet");
+      const family = state.families.find((entry) => entry.cnic === cnic);
+      if (!family) {
+        return { ok: false, error: "This CNIC is not registered." };
+      }
+      if (family.status === "review") {
+        return { ok: false, error: "This family is in review: a supervisor must check the case first." };
+      }
+      if (family.status === "not_eligible") {
+        return { ok: false, error: "This family is not eligible for ration." };
+      }
+      const previous = state.collected[cnic];
+      if (previous !== undefined && monthOf(previous) === monthOf(date)) {
+        return { ok: false, error: "This family already collected ration this month." };
+      }
+      const wanted = packageFor(family.members);
+      // All or nothing (R19): check every item before anything changes.
+      const missing = ITEMS.find((item) => state.stock[item] < wanted[item]);
+      if (missing !== undefined) {
+        return { ok: false, error: `Not enough ${missing} in stock for this package.` };
+      }
+      for (const item of ITEMS) {
+        state.stock[item] -= wanted[item];
+      }
+      state.collected[cnic] = date;
+      const slip = nextSlip(date, state.slips);
+      state.slips.push({ cnic, date, slip });
+      return { ok: true, slip, package: wanted };
     },
 
     getMonthlyReport(month: string): MonthlyReport {

@@ -7,7 +7,7 @@
 
 - [x] 1 (R16, R17): Write tests for the refusals (not eligible, review, unregistered CNIC) and for an eligible family passing | Files: tests/03-distribution.test.ts | Done when: the tests run and fail
 - [x] 2 (R16, R17): Build the registration and status checks in `distribute` | Files: lib/ration-desk.ts | Done when: task 1 tests pass
-- [ ] 3 (R18): Write tests for once a month (same month refused, next month allowed) | Files: tests/03-distribution.test.ts | Done when: the tests run and fail
+- [x] 3 (R18): Write tests for once a month (same month refused, next month allowed) | Files: tests/03-distribution.test.ts | Done when: the tests run and fail
 - [ ] 4 (R18): Build `monthOf` and the already-collected-this-month check | Files: lib/ration-desk.ts | Done when: task 3 tests pass
 - [ ] 5 (R19, R20): Write tests for the packages, the all-or-nothing refusal and stock staying unchanged after a refusal | Files: tests/03-distribution.test.ts | Done when: the tests run and fail
 - [ ] 6 (R19, R20): Build the stock check and the stock reduction (checks first, changes only when everything passes) | Files: lib/ration-desk.ts | Done when: task 5 tests pass

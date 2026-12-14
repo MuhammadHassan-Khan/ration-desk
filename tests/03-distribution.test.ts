@@ -73,3 +73,40 @@ describe("R17 an unregistered CNIC is refused", () => {
     expect(Object.keys(desk.getStock()).sort()).toEqual([...ITEMS].sort());
   });
 });
+
+describe("R18 a family gets ration only once a month", () => {
+  it("R18-a: collected on 2026-12-05, entering again on 2026-12-12 is refused as already collected this month", () => {
+    const desk = readyDesk();
+    expect(desk.distribute(eligible.cnic, "2026-12-05").ok).toBe(true);
+    const second = desk.distribute(eligible.cnic, "2026-12-12");
+    expect(second.ok).toBe(false);
+    if (!second.ok) expect(second.error.toLowerCase()).toContain("already collected");
+  });
+
+  it("R18-b: collected on 2026-11-28, entering on 2026-12-03 is allowed (a new month)", () => {
+    const desk = readyDesk();
+    expect(desk.distribute(eligible.cnic, "2026-11-28").ok).toBe(true);
+    expect(desk.distribute(eligible.cnic, "2026-12-03").ok).toBe(true);
+  });
+
+  it("R18-c: a family that has not collected this month is handed ration", () => {
+    const desk = readyDesk();
+    expect(desk.distribute(eligible.cnic, "2026-12-14").ok).toBe(true);
+  });
+
+  it("R18-d: pressing twice quickly on the same day gives only one ration (the second is refused)", () => {
+    const desk = readyDesk();
+    expect(desk.distribute(eligible.cnic, "2026-12-14").ok).toBe(true);
+    const second = desk.distribute(eligible.cnic, "2026-12-14");
+    expect(second.ok).toBe(false);
+    if (!second.ok) expect(second.error.toLowerCase()).toContain("already collected");
+  });
+
+  it("R18-e: a refused second try does not change the stock any further", () => {
+    const desk = readyDesk();
+    desk.distribute(eligible.cnic, "2026-12-14");
+    const afterFirst = desk.getStock();
+    desk.distribute(eligible.cnic, "2026-12-14");
+    expect(desk.getStock()).toEqual(afterFirst);
+  });
+});

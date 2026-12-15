@@ -1,6 +1,6 @@
 # Plan: Monthly report
 
-- Spec: specs/04-report/spec.md
+- Spec: specs/04-report/spec.md (v2, includes change card 2)
 
 > A plan says HOW. Do not add new rules here. If a rule is missing, add it to the spec first.
 
@@ -62,3 +62,35 @@ Every screen has a small menu with links to the other pages. **Monthly report** 
 - CSV breaking on a family name with a comma or quote (or starting with `=`): escaping lives only in `reportToCsv`, tested directly.
 - PENDING client answers: CSV columns and filename, who may open the report, extra sections, past months - all inside `reportToCsv` / one screen choice, marked pending in spec §7 until the client confirms. The current plan follows the brief only: one calendar month, eligible families only, download as CSV.
 - Full CNIC leaking into the report list: the screen renders `maskCnic(...)` only, same review point as feature 01.
+
+## 8. Change 2: emergency hand-outs shown separately (spec v2, R32)
+
+### Approach
+`MonthlyReport` gains one field: `emergencyServed`, the number of emergency hand-outs in the chosen month. It is calculated the same way as `familiesServed` - from the saved slips of that month - except each slip is checked against the desk's `emergencies` list (change 2 stores one row per emergency with its slip number). Emergency hand-outs stay INSIDE `familiesServed` and `stockUsed`, because those families did collect and that stock did leave the store (R32). `reportToCsv` gains one row right after "Families served": `Emergency hand-outs,<count>`. The report screen shows a line under the total: "X of them were emergency hand-outs" (or "0"), so the count is never hidden.
+
+### Files
+| File | New or changed | What it does |
+|---|---|---|
+| lib/ration-desk.ts | changed | `MonthlyReport` gains `emergencyServed`; `getMonthlyReport` counts it; `reportToCsv` gains the emergency row |
+| tests/change-2.test.ts | new | tests for R32 |
+| app/report/page.tsx | changed | the emergency line under the families-served total |
+
+### Data
+No new stored data: the report already reads the slips saved by distribution. The `emergencies` list written by `distribute` (change 2) is the only new store, and it lives in the desk data next to `slips`.
+
+### Functions
+| Function | Input | Output | Rules |
+|---|---|---|---|
+| getMonthlyReport(month) | month like `2026-12` | `MonthlyReport` now includes `emergencyServed` | R32 |
+| reportToCsv(report, month, names?) | unchanged inputs | the CSV now includes the emergency row | R32 |
+
+### Test plan (added)
+| Test name | Checks criterion | Test file |
+|---|---|---|
+| R32 emergencies counted separately inside the total | R32-a | tests/change-2.test.ts |
+| R32 zero shown, never hidden; CSV row matches | R32-b, R32-c | tests/change-2.test.ts |
+
+### Risks
+- Emergency count larger than the total (impossible by construction): `emergencyServed` counts the same slips that make up `familiesServed`, just filtered by the emergencies list, so it can never exceed the total.
+- The report page needing to know about emergencies: it only reads `report.emergencyServed` - no new imports, no new screen choices.
+- A refused emergency inflating the count: `distribute` appends the emergency row only after every check passes, exactly like the slip.

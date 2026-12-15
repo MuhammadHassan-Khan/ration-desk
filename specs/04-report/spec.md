@@ -1,7 +1,7 @@
 # Spec: Monthly report
 
 - Feature: 04 Monthly report
-- Status: Done
+- Status: Checked
 
 > A spec says WHAT and WHY. No code, file names or libraries.
 
@@ -22,6 +22,9 @@ At the end of the month nobody knows how many families we helped. The supervisor
 - R25: The report shows which eligible families did not get ration in that month.
 - R26: The report can be downloaded as a CSV file.
 
+### Change 2: emergency hand-outs shown separately (client change card, 2026-12-15)
+- R32: The monthly report shows emergency hand-outs separately from the regular ones: a count of its own, on the screen and in the CSV. Emergency hand-outs are still included in the families-served total and in the stock used, because those families did collect and that stock did leave the store.
+
 ## 4. Acceptance criteria
 - R22-a: Given 3 ration hand-outs happened in December 2026 and 2 in November 2026, when the December report is opened, then it shows 3.
 - R22-b: Given no ration was handed out in a month, when that month's report is opened, then it shows 0 families.
@@ -37,6 +40,9 @@ At the end of the month nobody knows how many families we helped. The supervisor
 - R26-a: Given the December 2026 report is on screen, when the supervisor downloads the CSV, then a file is saved containing the same numbers as the screen.
 - R26-b: Given the downloaded CSV file, when it is opened in a spreadsheet, then the columns line up and the five areas and five items are readable rows.
 - R26-c: Given a hand-out on 2026-11-30 and another on 2026-12-01, when the December report is opened, then only the 2026-12-01 hand-out counts.
+- R32-a: Given 1 regular and 1 emergency hand-out in the month, when the report is opened, then it shows 2 families served and shows 1 emergency hand-out separately.
+- R32-b: Given a month with no emergency hand-outs, when the report is opened, then the emergency count is shown as 0 (not hidden).
+- R32-c: Given a month with an emergency hand-out, when the CSV is downloaded, then it contains the emergency count as its own row, next to the same numbers as the screen.
 
 ## 5. Edge cases
 - A month with zero activity: the report shows 0 everywhere and empty lists, it does not fail or show nothing at all.
@@ -45,6 +51,8 @@ At the end of the month nobody knows how many families we helped. The supervisor
 - Family names containing a comma or quotation mark: the CSV must still open with the correct columns.
 - Area counts must always add up to the total, even when some areas are 0.
 - A family that collected on the last day of the month counts in that month, not the next one.
+- An emergency hand-out counts in the month of its date, exactly like a regular one, and appears in the emergency count of that month only.
+- The emergency count never exceeds the families-served total (emergencies are a part of the total, not extra families).
 - The report must only use hand-outs that actually succeeded (refused attempts never appear).
 
 ## 6. Not included
@@ -67,3 +75,4 @@ At the end of the month nobody knows how many families we helped. The supervisor
 
 ## 8. Change log
 - v1 (2026-12-14): first version
+- v2 (2026-12-15): client change card 2 - emergency hand-outs are shown separately in the report and the CSV (R32); they stay inside the families-served total and the stock used.

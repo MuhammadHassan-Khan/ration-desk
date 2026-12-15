@@ -1,6 +1,6 @@
 # Plan: Distribution day
 
-- Spec: specs/03-distribution/spec.md
+- Spec: specs/03-distribution/spec.md (v2, includes change card 2)
 
 > A plan says HOW. Do not add new rules here. If a rule is missing, add it to the spec first.
 
@@ -66,3 +66,44 @@ Every screen has a small menu with links to the other pages. **Distribution day*
 - Slip format is PENDING the client: only `nextSlip` changes; uniqueness (R21-b) must still hold after any format change.
 - Two volunteers on two screens at the same time: not solved in this version (pending question in spec §7). We notice if a slip number or a stock number ever looks wrong after two tabs are used; the safe workaround is one desk at a time.
 - A "review" family becoming eligible mid-month depends on a pending client answer about editing families; if the client allows it later, nothing here blocks it (the family simply has no distribution recorded).
+
+## 8. Change 2: emergency ration approval (spec v2, R30, R31)
+
+### Approach
+`distribute` gains ONE optional input: `emergency?: { supervisor: string; reason: string }`. With no emergency argument, nothing changes at all (every existing test must stay green). With an emergency: the supervisor name and the reason are trimmed and both must be non-empty, otherwise the call is refused before anything changes. The only check that is skipped is R18 (already collected this month); registered (R17), eligible (R16) and stock (R19) still run in the same order. On success the hand-out works exactly like a regular one (stock down, collected recorded, slip from `nextSlip` so numbers never repeat) and one extra row is appended to the emergency list with reason, supervisor and date. AGENTS.md §10 gets the new optional input for `distribute`.
+
+### Files
+| File | New or changed | What it does |
+|---|---|---|
+| lib/ration-desk.ts | changed | `distribute` accepts the optional `emergency`; desk data gains `emergencies`; AGENTS.md §10 updated |
+| tests/change-2.test.ts | new | tests for R30 and R31 |
+| app/distribute/page.tsx | changed | an "Emergency" tick box that shows supervisor name + reason boxes |
+
+### Data
+````
+{ families: [ ... ], stock: { ... }, collected: { ... }, slips: [ ... ],
+  emergencies: [
+    { cnic: "42101-1234567-1", date: "2026-12-14", slip: "2026-12-14-02",
+      supervisor: "Sadia Khan", reason: "House fire last night" }
+  ] }
+````
+
+### Functions
+| Function | Input | Output | Rules |
+|---|---|---|---|
+| distribute(cnic, date, emergency?) | CNIC, date, optional `{ supervisor, reason }` | `{ ok: true, slip, package }` or `{ ok: false, error }` | R16, R17, R18, R19, R20, R21 + R30, R31 |
+
+Order of checks with an emergency: not registered (R17) → not eligible / review (R16) → emergency name and reason present? (R30, replaces R18) → not enough stock (R19).
+
+### Test plan (added)
+| Test name | Checks criterion | Test file |
+|---|---|---|
+| R30 emergency steps over once-a-month, name and reason required | R30-a, R30-b | tests/change-2.test.ts |
+| R30 emergency does not weaken the other checks | R30-c | tests/change-2.test.ts |
+| R30 emergency reduces stock like a regular hand-out | R30-d | tests/change-2.test.ts |
+| R31 emergency records reason, supervisor, date and a fresh slip | R31-a, R31-b, R31-c | tests/change-2.test.ts |
+
+### Risks
+- Emergency bypassing eligibility or stock (R30-c): the emergency branch only replaces the R18 line; R30-c tests unregistered, not-eligible and low-stock emergencies.
+- Slip collision after an emergency (R31-b): the emergency slip comes from the same `nextSlip` fed by the same saved slip list.
+- A refused emergency still writing a record (R31-c): every refusal returns before any append, like the regular flow.

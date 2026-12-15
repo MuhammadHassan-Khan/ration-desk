@@ -1,7 +1,7 @@
 # Spec: Register families
 
 - Feature: 01 Families
-- Status: Done
+- Status: Checked
 
 > A spec says WHAT and WHY. No code, file names or libraries.
 
@@ -12,6 +12,7 @@ The desk registers families on paper and on WhatsApp, so the same family can be 
 - As a volunteer, I want to register a family with one clear form, so that the family is recorded once and correctly.
 - As a volunteer, I want the app to decide eligible / review / not eligible for me, so that I do not have to calculate income per person by hand.
 - As a supervisor, I want families in "review" flagged, so that I know which cases I must check.
+- As a supervisor, I want to approve or reject a "review" family with my name on the decision, so that approved families can receive ration and rejected ones cannot.
 - As a volunteer, I want the CNIC hidden on screen, so that we do not leak personal details to people looking over the desk.
 
 ## 3. Rules
@@ -28,6 +29,14 @@ The desk registers families on paper and on WhatsApp, so the same family can be 
   - more than Rs 12,000: **not eligible**
 - R9: The full CNIC is never shown on screen. It is displayed as 42101-\*\*\*\*\*\*\*-1 (first 5 digits, stars, last digit).
 - R10: If anything is wrong, nothing is saved and one clear message tells the user what to fix.
+
+### Change 1: supervisor approval (client change card, 2026-12-15)
+- R27: A family in "review" cannot receive ration. It stays in review until a supervisor decides on it.
+- R28: A supervisor can approve or reject a family that is in "review":
+  - approve: the family becomes **eligible**
+  - reject: the family becomes **not eligible**
+  Only a family in "review" can be decided; any other status is refused.
+- R29: Every decision records the supervisor's name and the date of the decision. A decision without a supervisor's name is refused and nothing changes.
 
 ## 4. Acceptance criteria
 - R1-a: Given the head-of-family name box is empty, when the volunteer saves, then nothing is saved and the message asks for the name of the head of the family.
@@ -60,6 +69,14 @@ The desk registers families on paper and on WhatsApp, so the same family can be 
 - R9-a: Given a family with CNIC 42101-1234567-1, when the family is shown on screen, then the screen shows 42101-\*\*\*\*\*\*\*-1 and never the full number.
 - R9-b: Given any list of families on screen, when the page is inspected, then no full CNIC appears anywhere on the screen.
 - R10-a: Given the name box is empty and the phone is 123, when the volunteer saves, then nothing is saved and the message tells the user about both problems.
+- R27-a: Given a family in "review" with no decision yet, when its CNIC is entered on distribution day, then ration is refused (the review message).
+- R27-b: Given a family in "review", when the supervisor approves it, then its status becomes **eligible**.
+- R27-c: Given a family in "review", when the supervisor rejects it, then its status becomes **not eligible**.
+- R28-a: Given an approved family (was in review), when its CNIC is entered on distribution day with enough stock, then ration is handed out like any eligible family.
+- R28-b: Given a rejected family, when its CNIC is entered on distribution day, then ration is refused with the not-eligible message.
+- R28-c: Given a family that is already eligible (not in review), when a decision is attempted, then nothing changes and a clear message is shown.
+- R29-a: Given supervisor "Sadia Khan" approves a family on 2026-12-15, when the family is looked up, then the name "Sadia Khan", the date "2026-12-15" and the decision "approve" are stored with the family.
+- R29-b: Given the supervisor name is empty, when a decision is attempted, then nothing changes (the family stays in review) and a clear message is shown.
 
 ## 5. Edge cases
 - CNIC typed with spaces (42101 1234567 1): refused, only the exact shape with dashes is accepted.
@@ -68,6 +85,9 @@ The desk registers families on paper and on WhatsApp, so the same family can be 
 - The volunteer presses save twice quickly with the same CNIC: the first save wins, the second is refused by R7.
 - A family in "review" cannot collect ration until a supervisor handles it (see 03 Distribution day).
 - A family whose income puts it in "not eligible": it is still saved and shown, it is just refused at distribution.
+- A family can be decided only once: after approve or reject it is no longer in "review", so a second decision is refused (R28).
+- The decision must survive a refresh: it lives in the saved family data, not in a screen variable.
+- The date of a decision is the day the supervisor decides, not the day the family was registered.
 
 ## 6. Not included
 - Deleting or editing families
@@ -75,7 +95,7 @@ The desk registers families on paper and on WhatsApp, so the same family can be 
 - Printing
 - Photos or proof documents for a family
 - Recording which volunteer registered the family
-- A supervisor approving or rejecting a "review" family
+- A supervisor logging in with a password (the supervisor's name is typed on the decision, no login in this version)
 
 ## 7. Questions and client answers
 | Question | Client's answer |
@@ -83,9 +103,10 @@ The desk registers families on paper and on WhatsApp, so the same family can be 
 | Can the monthly income be Rs 0 (a family with no income at all)? | Pending - ask in client meeting. Working rule: 0 is allowed and is eligible. |
 | Does the area name accept different spellings or small letters (e.g. "lyari")? | Pending - ask in client meeting. Working rule: only the five names exactly as written. |
 | Can the head-of-family name be written in Urdu? | Pending - ask in client meeting. |
-| After a supervisor checks a "review" family, how does it become eligible? Editing families is not included in this version. | Pending - ask in client meeting. |
+| After a supervisor checks a "review" family, how does it become eligible? Editing families is not included in this version. | ANSWERED by client change card 1 (2026-12-15): the supervisor approves or rejects the family; approved becomes eligible, rejected becomes not eligible, and the name and date are recorded (R27-R29). Family details are still not editable. |
 | Should we keep the full CNIC in the system for the duplicate check even though it is never shown? | Pending - ask in client meeting. Working rule: yes, store it, never display it. |
 | What should happen when a family's details are wrong after saving (since editing is not included)? | Pending - ask in client meeting. |
 
 ## 8. Change log
 - v1 (2026-12-14): first version
+- v2 (2026-12-15): client change card 1 - supervisor approval for review families (R27-R29); the previously pending question about how a review family becomes eligible is now answered by the client.

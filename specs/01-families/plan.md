@@ -1,6 +1,6 @@
 # Plan: Register families
 
-- Spec: specs/01-families/spec.md
+- Spec: specs/01-families/spec.md (v2, includes change card 1)
 
 > A plan says HOW. Do not add new rules here. If a rule is missing, add it to the spec first.
 
@@ -61,3 +61,41 @@ Every screen has a small menu with links to the other pages. Home screen with a 
 - A CNIC typed with spaces or a `+92` phone slipping through: R2 and R3 tests use only the exact shapes, and the checks are strict.
 - Full CNIC leaking into the family list: the page must render only `maskCnic(...)`. We have no React testing library installed (packages need the client's OK), so this is a code review point plus the R9 pure-function tests.
 - PENDING client answers (area spelling, income 0, Urdu names): kept inside `checkFields` only, so a client answer is a one-line change, never a rewrite.
+
+## 8. Change 1: supervisor approval (spec v2, R27-R29)
+
+### Approach
+One new desk method, `decideFamily`, does everything: it finds the family, refuses when the status is not "review", refuses when the supervisor's name is empty, and otherwise writes the new status plus an `approval` record (supervisor, date, decision) onto the family in the saved data. Distribution needs no change: it already reads `status`, so an approved family passes R16 and a rejected one is refused. The families page gains a small "Supervisor decision" section: a choice of the families currently in review, a supervisor-name box, and Approve / Reject buttons.
+
+### Files
+| File | New or changed | What it does |
+|---|---|---|
+| lib/ration-desk.ts | changed | new `decideFamily` method; `Family` gains an optional `approval` record; AGENTS.md §10 gains `decideFamily(cnic, decision, supervisor, date)` |
+| tests/change-1.test.ts | new | tests for R27, R28, R29 |
+| app/families/page.tsx | changed | supervisor decision section (review families only) |
+
+### Data
+````
+{ families: [
+  { name: "Ghulam Abbas", cnic: "42101-1234567-1", ..., status: "review" },
+  { name: "Aneeq", cnic: "42101-1122334-1", ..., status: "eligible",
+    approval: { decision: "approve", supervisor: "Sadia Khan", date: "2026-12-15" } }
+] }
+````
+
+### Functions
+| Function | Input | Output | Rules |
+|---|---|---|---|
+| decideFamily(cnic, decision, supervisor, date) | CNIC, "approve" or "reject", supervisor name, date like `2026-12-15` | `{ ok: true, status }` or `{ ok: false, error }` | R27, R28, R29 |
+
+### Test plan (added)
+| Test name | Checks criterion | Test file |
+|---|---|---|
+| R27 review families wait for a supervisor | R27-a, R27-b, R27-c | tests/change-1.test.ts |
+| R28 approved collects, rejected is refused | R28-a, R28-b, R28-c | tests/change-1.test.ts |
+| R29 decision records supervisor and date | R29-a, R29-b | tests/change-1.test.ts |
+
+### Risks
+- Deciding a family that is not in review (R28-c): `decideFamily` checks `status === "review"` first.
+- Empty supervisor name slipping through (R29-b): the name is trimmed and checked before anything changes.
+- Approved family still refused at distribution: covered by R28-a end-to-end through the existing `distribute`.

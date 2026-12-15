@@ -46,6 +46,8 @@ export default function FamiliesPage() {
   const [form, setForm] = useState<FormState>(emptyForm);
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [families, setFamilies] = useState<Family[]>([]);
+  const [decision, setDecision] = useState<{ cnic: string; supervisor: string }>({ cnic: "", supervisor: "" });
+  const [decisionMessage, setDecisionMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
 
   // Read the saved families only after the page is open (localStorage is not there during the first render).
   useEffect(() => {
@@ -80,6 +82,35 @@ export default function FamiliesPage() {
     setFamilies(savedFamilies());
     setForm({ ...emptyForm, area: form.area });
   }
+
+  /** Change 1 (R29): the date of a decision is the day the supervisor decides, not the registration day. */
+  function today(): string {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  }
+
+  /** Change 1 (R27-R29): approve or reject the family currently chosen in the supervisor section. */
+  function decide(kind: "approve" | "reject") {
+    const desk = createRationDesk(readSaved());
+    const result = desk.decideFamily(decision.cnic, kind, decision.supervisor, today());
+    if (!result.ok) {
+      // Nothing changed: empty supervisor name, or a family that is not in review.
+      setDecisionMessage({ kind: "error", text: result.error });
+      return;
+    }
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(desk.getData()));
+    const family = savedFamilies().find((entry) => entry.cnic === decision.cnic);
+    const word = kind === "approve" ? "Approved" : "Rejected";
+    setDecisionMessage({
+      kind: "ok",
+      text: `${word} by ${decision.supervisor.trim()} on ${today()}. ${family?.name ?? "The family"} is now ${statusLabel(result.status)}.`,
+    });
+    setFamilies(savedFamilies());
+  }
+
+  const reviewFamilies = families.filter((family) => family.status === "review");
+  // A family that was just decided is no longer in review, so the choice clears itself.
+  const selectedCnic = reviewFamilies.some((family) => family.cnic === decision.cnic) ? decision.cnic : "";
 
   return (
     <main>
@@ -205,11 +236,79 @@ export default function FamiliesPage() {
                 <td>{family.area}</td>
                 <td>{family.members}</td>
                 <td>Rs {family.income}</td>
-                <td>{statusLabel(family.status)}</td>
+                <td>
+                  {statusLabel(family.status)}
+                  {family.approval && (
+                    <>
+                      <br />
+                      <small>
+                        {family.approval.decision === "approve" ? "Approved" : "Rejected"} by{" "}
+                        {family.approval.supervisor} on {family.approval.date}
+                      </small>
+                    </>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
+      )}
+
+      {reviewFamilies.length > 0 && (
+        <section>
+          <h2>Supervisor decision</h2>
+          <p>These families are waiting for a supervisor check:</p>
+          <p>
+            <label>
+              Family in review
+              <br />
+              <select
+                value={selectedCnic}
+                onChange={(event) => setDecision({ ...decision, cnic: event.target.value })}
+              >
+                <option value="">Choose a family</option>
+                {reviewFamilies.map((family) => (
+                  <option key={family.cnic} value={family.cnic}>
+                    {family.name} - {maskCnic(family.cnic)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </p>
+          <p>
+            <label>
+              Supervisor name
+              <br />
+              <input
+                type="text"
+                value={decision.supervisor}
+                onChange={(event) => setDecision({ ...decision, supervisor: event.target.value })}
+              />
+            </label>
+          </p>
+          <p>
+            <button type="button" disabled={selectedCnic === ""} onClick={() => decide("approve")}>
+              Approve
+            </button>
+            {" "}
+            <button type="button" disabled={selectedCnic === ""} onClick={() => decide("reject")}>
+              Reject
+            </button>
+          </p>
+        </section>
+      )}
+
+      {decisionMessage && (
+        <p
+          role="status"
+          style={{
+            color: decisionMessage.kind === "error" ? "#a40000" : "#0a6b2d",
+            border: `1px solid ${decisionMessage.kind === "error" ? "#a40000" : "#0a6b2d"}`,
+            padding: "8px 12px",
+          }}
+        >
+          {decisionMessage.text}
+        </p>
       )}
     </main>
   );

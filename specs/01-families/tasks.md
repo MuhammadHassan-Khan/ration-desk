@@ -20,5 +20,5 @@
 
 - [x] C1-1 (R27, R28, R29): Write tests for the supervisor decision and its effect on distribution day (approve, reject, name and date recorded, only review families decided, empty name refused, approved collects, rejected refused) | Files: tests/change-1.test.ts | Done when: the tests run and fail
 - [x] C1-2 (R27, R28, R29): Build `decideFamily` with the `approval` record on the family, and add the name to AGENTS.md section 10 | Files: lib/ration-desk.ts, AGENTS.md | Done when: task C1-1 tests pass
-- [ ] C1-3 (R27-R29): Build the supervisor decision section on the register screen | Files: app/families/page.tsx | Done when: by hand - only review families can be chosen, approve makes the status Eligible and shows supervisor plus date, reject makes it Not eligible, an empty name changes nothing and explains why, and the decision stays after refresh
+- [x] C1-3 (R27-R29): Build the supervisor decision section on the register screen | Files: app/families/page.tsx | Done when: by hand - only review families can be chosen, approve makes the status Eligible and shows supervisor plus date, reject makes it Not eligible, an empty name changes nothing and explains why, and the decision stays after refresh
 - [ ] C1-Last: run `npm test` and `npm run build`, set the spec status to Done | Done when: both are green

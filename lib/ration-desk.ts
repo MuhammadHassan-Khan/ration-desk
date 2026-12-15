@@ -26,7 +26,14 @@ export type FamilyInput = {
   income: number; // monthly income of the whole family, in rupees
 };
 
-export type Family = FamilyInput & { status: Status };
+/** The supervisor's decision on a "review" family (change 1, R29). */
+export type Approval = {
+  decision: "approve" | "reject";
+  supervisor: string;
+  date: string; // like "2026-12-15"
+};
+
+export type Family = FamilyInput & { status: Status; approval?: Approval };
 
 /** Every action returns { ok: true, ... } or { ok: false, error: "clear message" }. */
 export type Fail = { ok: false; error: string };
@@ -49,6 +56,7 @@ export type RationDesk = {
   getStock(): Record<Item, number>;
   getLowStockItems(): Item[];
   distribute(cnic: string, date: string): Result<{ slip: string; package: Record<Item, number> }>; // date like "2026-12-14"
+  decideFamily(cnic: string, decision: "approve" | "reject", supervisor: string, date: string): Result<{ status: Status }>; // change 1: R27-R29
   getMonthlyReport(month: string): MonthlyReport; // month like "2026-12"
   getData(): DeskData;
 };
@@ -278,6 +286,35 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       const slip = nextSlip(date, state.slips);
       state.slips.push({ cnic, date, slip });
       return { ok: true, slip, package: wanted };
+    },
+
+    /**
+     * Change 1 (R27-R29): a supervisor decides a "review" family.
+     * approve -> eligible, reject -> not eligible. Only "review" families can be decided,
+     * and the supervisor's name and the date are recorded with the decision.
+     */
+    decideFamily(
+      cnic: string,
+      decision: "approve" | "reject",
+      supervisor: string,
+      date: string,
+    ): Result<{ status: Status }> {
+      const family = state.families.find((entry) => entry.cnic === cnic);
+      if (!family) {
+        return { ok: false, error: "This CNIC is not registered." };
+      }
+      if (family.status !== "review") {
+        return { ok: false, error: "Only a family in review can be decided by a supervisor." };
+      }
+      if (decision !== "approve" && decision !== "reject") {
+        return { ok: false, error: 'The decision must be "approve" or "reject".' };
+      }
+      if (supervisor.trim() === "") {
+        return { ok: false, error: "The supervisor's name is required for a decision." };
+      }
+      family.status = decision === "approve" ? "eligible" : "not_eligible";
+      family.approval = { decision, supervisor: supervisor.trim(), date };
+      return { ok: true, status: family.status };
     },
 
     getMonthlyReport(month: string): MonthlyReport {
